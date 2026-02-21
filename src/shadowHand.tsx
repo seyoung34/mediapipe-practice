@@ -33,18 +33,20 @@ const LANDMARK_NAMES: string[] = [
 ];
 
 const HAND_CONNECTIONS: Array<[number, number]> = [
-    [0, 1], [1, 2], [2, 3], [3, 4],
-    [0, 5], [5, 6], [6, 7], [7, 8],
-    [0, 9], [9, 10], [10, 11], [11, 12],
-    [0, 13], [13, 14], [14, 15], [15, 16],
-    [0, 17], [17, 18], [18, 19], [19, 20],
-    [5, 9], [9, 13], [13, 17],
+    [0, 1], [1, 2], [2, 3], [3, 4], //엄지
+    [0, 5], [5, 6], [6, 7], [7, 8], //검지
+    [0, 9], [9, 10], [10, 11], [11, 12],    //중지
+    [0, 13], [13, 14], [14, 15], [15, 16],  //약지
+    [0, 17], [17, 18], [18, 19], [19, 20],  //새끼
+    [5, 9], [9, 13], [13, 17],  //주먹가로선
 ];
 
+/**두 벡터 사이 거리 반환 */
 function dist(a: Vec2, b: Vec2) {
     return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
+/**정규화 좌표를 실제 픽셀 좌표로 변환 */
 function toPx(p: Landmark, w: number, h: number): Vec2 {
     return { x: p.x * w, y: p.y * h };
 }
@@ -52,13 +54,14 @@ function toPx(p: Landmark, w: number, h: number): Vec2 {
 /** 두 선분(p1-p2)과(p3-p4) 교차 판정 */
 function segmentsIntersect(p1: Vec2, p2: Vec2, p3: Vec2, p4: Vec2): boolean {
     const ccw = (a: Vec2, b: Vec2, c: Vec2) =>
-        (c.y - a.y) * (b.x - a.x) > (b.y - a.y) * (c.x - a.x);
+        (c.y - a.y) * (b.x - a.x) > (b.y - a.y) * (c.x - a.x);  //외적으로 방향 알기
 
-    const ab = ccw(p1, p3, p4) !== ccw(p2, p3, p4);
+    const ab = ccw(p1, p3, p4) !== ccw(p2, p3, p4); //다르면 a와b는 c-d와 다른 방향
     const cd = ccw(p1, p2, p3) !== ccw(p1, p2, p4);
     return ab && cd;
 }
 
+/**상태 표기 정보 */
 type StatusState = {
     isCloneOn: boolean;
     handsDetected: number;
@@ -69,6 +72,7 @@ type StatusState = {
     indexTipClose: number;
 };
 
+/**메인  */
 export default function ShadowCloneHandsFilter() {
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -113,9 +117,7 @@ export default function ShadowCloneHandsFilter() {
     const COOLDOWN_MS = 5000;        // 재발동 쿨다운
     const MASK_THRESHOLD = 128;     // 0~255 임계값
 
-    /**
-     * "검지 교차(X)" 제스처 (네가 올린 로직 유지)
-     */
+    /**검지 교차 여부와 양손 검지 끝 사이 거리 반환 */
     function detectCrossIndexGesture(
         landmarks: Landmark[][],
         w: number,
@@ -123,17 +125,17 @@ export default function ShadowCloneHandsFilter() {
     ): { crossed: boolean; indexTipClose: number } {
         if (landmarks.length < 2) return { crossed: false, indexTipClose: 0 };
 
-        const h0 = landmarks[0];
-        const h1 = landmarks[1];
+        const h0 = landmarks[0];    //첫번째 손
+        const h1 = landmarks[1];    //두번째 손
 
-        const indexTipClose = dist(toPx(h0[8], w, h), toPx(h1[8], w, h));
+        const indexTipClose = dist(toPx(h0[8], w, h), toPx(h1[8], w, h));   //양손 검지 끝 사이의 거리 
 
-        const a1 = toPx(h0[5], w, h);
-        const a2 = toPx(h0[8], w, h);
-        const b1 = toPx(h1[5], w, h);
-        const b2 = toPx(h1[8], w, h);
+        const a1 = toPx(h0[5], w, h);   //첫번째 손 검지 시작
+        const a2 = toPx(h0[8], w, h);   //첫번째 손 검지 끝
+        const b1 = toPx(h1[5], w, h);   //두번째 손 검지 시작
+        const b2 = toPx(h1[8], w, h);   //두번째 손 검지 끝
 
-        const crossed = segmentsIntersect(a1, a2, b1, b2);
+        const crossed = segmentsIntersect(a1, a2, b1, b2);  //검지 교차 판정
 
         return { crossed, indexTipClose };
     }
@@ -226,17 +228,23 @@ export default function ShadowCloneHandsFilter() {
         pctx.putImageData(frame, 0, 0);
     }
 
-    /**
-     * 사람 레이어만 주변으로 복제(분신)
-     */
+
     function clamp01(x: number) {
         return Math.max(0, Math.min(1, x));
     }
 
+    /**
+     * 선형보간
+     * @param a 시작값
+     * @param b 목표값
+     * @param t 진행도(0~1)
+     * @returns 
+     */
     function lerp(a: number, b: number, t: number) {
         return a + (b - a) * t;
     }
 
+    /**빠르게 시작 점점 느려지며 멈춤 */
     function easeOutCubic(t: number) {
         return 1 - Math.pow(1 - t, 3);
     }
@@ -255,7 +263,7 @@ export default function ShadowCloneHandsFilter() {
         const startAt = cloneStartAtRef.current;
 
         // 퍼짐이 완료되는 시간(ms)
-        const SPREAD_MS = 500;
+        const SPREAD_MS = 1000;
 
         // 스태거 지연(초) 느낌: 분신 간 시간차
         // 0.06이면 "60ms" 정도. 0.04~0.10 사이가 보통 자연스러움
@@ -274,7 +282,7 @@ export default function ShadowCloneHandsFilter() {
         for (let i = 0; i < targets.length; i++) {
             const target = targets[i];
 
-            // ✅ 스태거: i번째 분신은 t가 조금 늦게 시작
+            // 스태거: i번째 분신은 t가 조금 늦게 시작
             const tRaw = tRawBase - i * STAGGER;
             const t = easeOutCubic(clamp01(tRaw));
 
@@ -285,8 +293,8 @@ export default function ShadowCloneHandsFilter() {
             const dy = lerp(0, target.dy, t);
 
             // 알파/스케일도 t에 따라 변화
-            const alpha = lerp(0.9, 0.35, t);
-            const scale = lerp(1.0, 1.06, t);
+            const alpha = lerp(0.5, 0.9, t);
+            const scale = lerp(0.5, 1.0, t);
 
             const drawW = w * scale;
             const drawH = h * scale;
@@ -297,6 +305,7 @@ export default function ShadowCloneHandsFilter() {
 
             ctx.save();
             ctx.globalAlpha = alpha;
+            ctx.globalAlpha = 1;
 
             ctx.drawImage(
                 pc,
@@ -313,7 +322,7 @@ export default function ShadowCloneHandsFilter() {
 
 
     /**
-     * 랜드마크 오버레이 (네가 쓰던 색 유지)
+     * 랜드마크 오버레이
      */
     function drawLandmarksOverlay(
         ctx: CanvasRenderingContext2D,
@@ -323,12 +332,12 @@ export default function ShadowCloneHandsFilter() {
     ) {
         ctx.strokeStyle = "rgba(228, 15, 15, 0.9)";
         ctx.fillStyle = "rgba(60, 226, 27, 0.95)";
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1;
 
         for (const hand of landmarks) {
             ctx.beginPath();
             for (const [a, b] of HAND_CONNECTIONS) {
-                const pa = hand[a];
+                const pa = hand[a]; //좌표값
                 const pb = hand[b];
                 if (!pa || !pb) continue;
                 ctx.moveTo(pa.x * w, pa.y * h);
@@ -403,6 +412,7 @@ export default function ShadowCloneHandsFilter() {
                 baseOptions: { modelAssetPath: "/models/selfie_segmenter_landscape.tflite" },
                 runningMode: "VIDEO",
             });
+
             if (cancelled) {
                 segmenter.close();
                 return;

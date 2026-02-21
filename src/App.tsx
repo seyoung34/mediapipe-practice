@@ -1,15 +1,17 @@
 import './App.css'
-import ShadowCloneHandsFilter from './shadowHand'
+import ShadowClonPage from './shadowClone/ShadowClonPage'
+// import ShadowCloneHandsFilter from './shadowHand'
 
 function App() {
 
 
   return (
-    <>
-      <ShadowCloneHandsFilter />
-
-    </>
+    <div>
+      {/* <ShadowCloneHandsFilter /> */}
+      <ShadowClonPage />
+    </div>
   )
+
 }
 
 export default App
