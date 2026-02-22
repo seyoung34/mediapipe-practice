@@ -1,14 +1,16 @@
 import './App.css'
-import ShadowClonPage from './shadowClone/ShadowClonPage'
+// import ShadowClonPage from './shadowClone/ShadowClonPage'
 // import ShadowCloneHandsFilter from './shadowHand'
+import MainPage from "./practice/MainPage";
 
 function App() {
 
 
   return (
-    <div>
+    <div className='h-screen w-screen'>
       {/* <ShadowCloneHandsFilter /> */}
-      <ShadowClonPage />
+      {/* <ShadowClonPage /> */}
+      <MainPage />
     </div>
   )
 

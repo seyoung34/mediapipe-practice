@@ -1,34 +1,49 @@
+// src/shadowClone/core/useVisionSession.ts
 import { useEffect, useRef, useState } from "react";
 import { FilesetResolver, HandLandmarker, ImageSegmenter } from "@mediapipe/tasks-vision";
 
-export type VisionSession = {
-    hand: HandLandmarker;
-    segmenter: ImageSegmenter;
+type VisionSession = {
+    hand: HandLandmarker | null;
+    segmenter: ImageSegmenter | null;
+    ready: boolean;
+    error: string | null;
 };
 
-export function useVisionSession() {
-    const sessionRef = useRef<VisionSession | null>(null);
+type Options = {
+    wasmBaseUrl: string;
+    handModelPath: string;
+    selfieSegmenterPath: string;
+    numHands: number;
+};
+
+export function useVisionSession(opts: Options): VisionSession {
+    const handRef = useRef<HandLandmarker | null>(null);
+    const segRef = useRef<ImageSegmenter | null>(null);
+
     const [ready, setReady] = useState(false);
-    const [error, setError] = useState<unknown>(null);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         let cancelled = false;
 
-        async function init() {
+        async function load() {
             try {
-                const vision = await FilesetResolver.forVisionTasks(
-                    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm"
-                );
+                const vision = await FilesetResolver.forVisionTasks(opts.wasmBaseUrl);
+                if (cancelled) return;
 
                 const hand = await HandLandmarker.createFromOptions(vision, {
-                    baseOptions: { modelAssetPath: "/models/hand_landmarker.task" },
+                    baseOptions: { modelAssetPath: opts.handModelPath },
                     runningMode: "VIDEO",
-                    numHands: 2,
+                    numHands: opts.numHands,
                 });
 
+                if (cancelled) {
+                    hand.close();
+                    return;
+                }
+
                 const segmenter = await ImageSegmenter.createFromOptions(vision, {
-                    // ✅ 권장: .task 사용 (tflite는 버전/옵션에 따라 호환 이슈 가능)
-                    baseOptions: { modelAssetPath: "/models/selfie_segmenter.task" },
+                    baseOptions: { modelAssetPath: opts.selfieSegmenterPath },
                     runningMode: "VIDEO",
                 });
 
@@ -38,22 +53,26 @@ export function useVisionSession() {
                     return;
                 }
 
-                sessionRef.current = { hand, segmenter };
+                handRef.current = hand;
+                segRef.current = segmenter;
                 setReady(true);
             } catch (e) {
-                setError(e);
+                const msg = e instanceof Error ? e.message : "Unknown error";
+                setError(msg);
             }
         }
 
-        init();
+        load();
 
         return () => {
             cancelled = true;
-            sessionRef.current?.hand.close();
-            sessionRef.current?.segmenter.close();
-            sessionRef.current = null;
+            handRef.current?.close();
+            segRef.current?.close();
+            handRef.current = null;
+            segRef.current = null;
         };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    return { sessionRef, ready, error };
+    return { hand: handRef.current, segmenter: segRef.current, ready, error };
 }
