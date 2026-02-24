@@ -1,4 +1,6 @@
-import type { SideStatusTestProps } from "../types";
+// import type { SideStatusSummary } from "../types";
+
+import type { SideStateProps } from "../types";
 
 /**
  * 리스너 = React가 구독할 때 등록하는 콜백
@@ -6,14 +8,14 @@ import type { SideStatusTestProps } from "../types";
 type Listener = () => void;
 
 /**
- * TestStatusStore
+ * StateStore
  * - setFrame(): 프레임마다 호출 (고빈도)
  * - flush(): UI 갱신이 필요할 때만 notify (저빈도)
  *
  * 핵심은 "프레임 업데이트"와 "리렌더 트리거"를 분리하는 것.
  */
-class TestStatusStore {
-    private state: SideStatusTestProps;
+class StateStore {
+    private state: SideStateProps;
     private listeners = new Set<Listener>();
 
     // flush 빈도 조절용
@@ -23,7 +25,7 @@ class TestStatusStore {
     // flush가 실제로 필요한지(변경이 있었는지)
     private dirty = false;
 
-    constructor(initial: SideStatusTestProps) {
+    constructor(initial: SideStateProps) {
         this.state = initial;
     }
 
@@ -44,7 +46,7 @@ class TestStatusStore {
      * 프레임마다 호출해도 되는 업데이트
      * - state를 갱신하지만 즉시 notify하지 않는다.
      */
-    setFrame = (patch: Partial<SideStatusTestProps>) => {
+    setFrame = (patch: Partial<SideStateProps>) => {
         this.state = { ...this.state, ...patch };
         this.dirty = true;
     };
@@ -77,10 +79,19 @@ class TestStatusStore {
 /**
  * 초기 상태(앱 실행 시 기본값)
  */
-export const testStatusStore = new TestStatusStore(
-    {
-        stringStatus: "최초 상태",
-        numberStatus: 0
-    }
-);
+// export const stateStore = new StateStore({
+//     isCloneOn: false,
+//     handsDetected: 0,
+//     canvasW: 0,
+//     canvasH: 0,
+//     crossed: false,
+//     indexTipClose: 0,
+// });
+
+/**
+ * 초기 상태
+ */
+export const stateStore = new StateStore({
+    message: "초기 상태",
+})
 

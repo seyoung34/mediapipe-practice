@@ -1,30 +1,30 @@
 // src/features/shadowClone/components/SideStatus.tsx
 import React from "react";
-import type { LogItem, SideStatusProps, SideStatusTestProps } from "../types";
+import type { SideStateProps } from "../types";
 
 
-function formatTime(ts: number) {
-    //"HH:MM:SS" 
-    const d = new Date(ts);
-    const hh = String(d.getHours()).padStart(2, "0");
-    const mm = String(d.getMinutes()).padStart(2, "0");
-    const ss = String(d.getSeconds()).padStart(2, "0");
-    return `${hh}:${mm}:${ss}`;
-}
+// function formatTime(ts: number) {
+//     //"HH:MM:SS" 
+//     const d = new Date(ts);
+//     const hh = String(d.getHours()).padStart(2, "0");
+//     const mm = String(d.getMinutes()).padStart(2, "0");
+//     const ss = String(d.getSeconds()).padStart(2, "0");
+//     return `${hh}:${mm}:${ss}`;
+// }
 
-function levelBadgeClass(level: LogItem["level"]) {
-    switch (level) {
-        case "error":
-            return "border-red-400/30 bg-red-500/10 text-red-200";
-        case "warn":
-            return "border-yellow-400/30 bg-yellow-500/10 text-yellow-200";
-        case "info":
-            return "border-sky-400/30 bg-sky-500/10 text-sky-200";
-        case "debug":
-        default:
-            return "border-white/10 bg-white/5 text-white/70";
-    }
-}
+// function levelBadgeClass(level: LogItem["level"]) {
+//     switch (level) {
+//         case "error":
+//             return "border-red-400/30 bg-red-500/10 text-red-200";
+//         case "warn":
+//             return "border-yellow-400/30 bg-yellow-500/10 text-yellow-200";
+//         case "info":
+//             return "border-sky-400/30 bg-sky-500/10 text-sky-200";
+//         case "debug":
+//         default:
+//             return "border-white/10 bg-white/5 text-white/70";
+//     }
+// }
 
 /**
  * SideStatus: 표시 전용 컴포넌트
@@ -188,19 +188,34 @@ function levelBadgeClass(level: LogItem["level"]) {
 // }
 
 type Props = {
-    statusProps: SideStatusTestProps;
+    statusProps: SideStateProps;
 };
 
 export default function SideStatus({ statusProps }: Props) {
-
-    console.log(`string : ${statusProps.stringStatus} number : ${statusProps.numberStatus}`);
+    const v = statusProps.video;
+    const c = statusProps.canvas;
 
     return (
-        <div className="w-pull h-pull flex items-center justify-center">
-            <span className="bg-red-500">{statusProps.stringStatus}</span>
-            <span>어디감</span>
-            <span>{statusProps.numberStatus}</span>
-        </div>
-    )
+        <div className="w-full h-full p-4 text-white">
+            <div className="font-bold text-lg">Status</div>
 
+            <div className="mt-3 space-y-1 text-sm">
+                <div>message: {statusProps.message}</div>
+
+                <div className="mt-4 font-semibold">Video</div>
+
+                <div>readyState: {v ? v.readyState : "—"}</div>
+                <div>paused: {v ? String(v.paused) : "—"}</div>
+                <div>ended: {v ? String(v.ended) : "—"}</div>
+                <div>videoSize: {v ? `${v.videoW} x ${v.videoH}` : "—"}</div>
+                <div>client: {v ? `${v.clientW} x ${v.clientH}` : "—"}</div>
+                <div>time: {v ? v.currentTime.toFixed(2) : "—"}</div>
+                <div>fps: {v?.fps ?? "—"}</div>
+                <div>facingMode: {v?.facingMode ?? "—"}</div>
+
+                <div className="mt-4 font-semibold">Canvas</div>
+                <div>canvasSize: {v ? `${c?.canvasW} x ${c?.canvasH}` : "—"}</div>
+            </div>
+        </div>
+    );
 }
